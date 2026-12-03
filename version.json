@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.111",
-    "sha256":  "22a2d67fbcde48c7921d552b938a7e4d0a7cdb2125e412777e7cc3d090daf975",
+    "version":  "1.22.112",
+    "sha256":  "c6a8f55fd50499fcf44f8f6d385badde287b07b9e66f4ef9abc44f28f3fa0a18",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "When YouTube cuts a song partway, the TV browser now clears its YouTube cookies before continuing the song."
+    "notes":  "A Play-now song that keeps failing is dropped; the music goes on with the playlist, the queue or autoplay songs like it"
 }
