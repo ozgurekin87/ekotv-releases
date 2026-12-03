@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.109",
-    "sha256":  "0544a1bee3689acf3b0cd378e1dcbb75df065f7a66aeb4fdc9fbfc9abae81a61",
+    "version":  "1.22.110",
+    "sha256":  "b47823100e5ebe0691cd57a7badda672eabe8f4b80077fa1aa374ba26352e9b6",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "Autoplay never stops: varies the search, replays earlier songs if nothing new"
+    "notes":  "YouTube songs that stop partway (Something went wrong) now reload and continue from the same second. A Play now song that keeps failing is no longer retried forever."
 }
