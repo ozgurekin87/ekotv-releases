@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.110",
-    "sha256":  "b47823100e5ebe0691cd57a7badda672eabe8f4b80077fa1aa374ba26352e9b6",
+    "version":  "1.22.111",
+    "sha256":  "22a2d67fbcde48c7921d552b938a7e4d0a7cdb2125e412777e7cc3d090daf975",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "YouTube songs that stop partway (Something went wrong) now reload and continue from the same second. A Play now song that keeps failing is no longer retried forever."
+    "notes":  "When YouTube cuts a song partway, the TV browser now clears its YouTube cookies before continuing the song."
 }
