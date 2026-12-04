@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.116",
-    "sha256":  "2c0eea9252d6d818b56b46280cef4ac932dae4bb6ab9f7e4482f691fd6972796",
+    "version":  "1.22.117",
+    "sha256":  "4baeab11333b780aab8e091029f2bc4195c9976f7c77451923359cff6a42e173",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "Browse NexGen and channel preparing run in NexGen\u0027s own hidden browser, so YouTube is not affected; no automatic restart while browsing NexGen"
+    "notes":  "Queue: Smart suggestions no longer show the thumbs up/down buttons and Suggested badge"
 }
