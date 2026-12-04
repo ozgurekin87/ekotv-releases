@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.117",
-    "sha256":  "4baeab11333b780aab8e091029f2bc4195c9976f7c77451923359cff6a42e173",
+    "version":  "1.22.118",
+    "sha256":  "4889d084d93f13ccf574f435425161f277cc1b4578a57ca5f83b5f90865ef5cb",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "Queue: Smart suggestions no longer show the thumbs up/down buttons and Suggested badge"
+    "notes":  "YouTube sign-in per screen (Settings \u003e YouTube \u003e Sign in...) against YouTube cutting songs at ~40 s; log shows signedIn"
 }
