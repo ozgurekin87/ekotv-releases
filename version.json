@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.112",
-    "sha256":  "c6a8f55fd50499fcf44f8f6d385badde287b07b9e66f4ef9abc44f28f3fa0a18",
+    "version":  "1.22.113",
+    "sha256":  "5102addeef064dbd8f717e1554773454db0323d34d588067960b105b27ef1f72",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "A Play-now song that keeps failing is dropped; the music goes on with the playlist, the queue or autoplay songs like it"
+    "notes":  "YouTube-site songs cut by YouTube now continue in the same player: no screen blink, no volume jump"
 }
