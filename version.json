@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.114",
-    "sha256":  "4f7795e568f3694962ab3b3054b042b6d27f4b0658640d6faa277fef132108cf",
+    "version":  "1.22.115",
+    "sha256":  "59207d4d57f2cae658bdf2412763a1ac8416a174b871a062d80b26bde4332187",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "Logs why YouTube cuts a song; restarts the TV browser after 2 cut songs in a row (at most every 30 min)"
+    "notes":  "No background NexGen loading while YouTube songs play; after NexGen use, the first cut song restarts the TV browser"
 }
