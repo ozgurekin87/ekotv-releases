@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.115",
-    "sha256":  "59207d4d57f2cae658bdf2412763a1ac8416a174b871a062d80b26bde4332187",
+    "version":  "1.22.116",
+    "sha256":  "2c0eea9252d6d818b56b46280cef4ac932dae4bb6ab9f7e4482f691fd6972796",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "No background NexGen loading while YouTube songs play; after NexGen use, the first cut song restarts the TV browser"
+    "notes":  "Browse NexGen and channel preparing run in NexGen\u0027s own hidden browser, so YouTube is not affected; no automatic restart while browsing NexGen"
 }
