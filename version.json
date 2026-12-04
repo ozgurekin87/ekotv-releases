@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.113",
-    "sha256":  "5102addeef064dbd8f717e1554773454db0323d34d588067960b105b27ef1f72",
+    "version":  "1.22.114",
+    "sha256":  "4f7795e568f3694962ab3b3054b042b6d27f4b0658640d6faa277fef132108cf",
     "file":  "EkoTV-Setup.exe",
-    "notes":  "YouTube-site songs cut by YouTube now continue in the same player: no screen blink, no volume jump"
+    "notes":  "Logs why YouTube cuts a song; restarts the TV browser after 2 cut songs in a row (at most every 30 min)"
 }
