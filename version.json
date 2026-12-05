@@ -1,6 +1,6 @@
 {
-  "version": "1.22.119",
-  "sha256": "33e754ae0b29cba0ec7689357161d8efe25f98ecfad3e4287fc64342c3f83c5f",
+  "version": "1.22.120",
+  "sha256": "a383bc0e3ee5757d499656a597d36a025d2675cb8187ff98437fb10b65171596",
   "file": "EkoTV-Setup.exe",
-  "notes": "YouTube sign-in now reaches the TV page: the account is copied into the kiosk (InPrivate) browser before site-mode songs."
+  "notes": "YouTube site mode: keeps the YouTube sign-in fresh across browser restarts, no browser restart after cut songs, continues a song before YouTube's error shows, and logs YouTube's own verdict on each cut."
 }
