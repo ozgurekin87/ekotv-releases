@@ -1,6 +1,6 @@
 {
-    "version":  "1.22.118",
-    "sha256":  "4889d084d93f13ccf574f435425161f277cc1b4578a57ca5f83b5f90865ef5cb",
-    "file":  "EkoTV-Setup.exe",
-    "notes":  "YouTube sign-in per screen (Settings \u003e YouTube \u003e Sign in...) against YouTube cutting songs at ~40 s; log shows signedIn"
+  "version": "1.22.119",
+  "sha256": "33e754ae0b29cba0ec7689357161d8efe25f98ecfad3e4287fc64342c3f83c5f",
+  "file": "EkoTV-Setup.exe",
+  "notes": "YouTube sign-in now reaches the TV page: the account is copied into the kiosk (InPrivate) browser before site-mode songs."
 }
