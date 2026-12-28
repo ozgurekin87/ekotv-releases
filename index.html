@@ -37,7 +37,11 @@ svg{display:block}
 .nx{display:flex;align-items:center;gap:calc(var(--u)*.7);border:1px solid #999;border-radius:6px;background:#fff;padding:calc(var(--u)*.3) calc(var(--u)*.7);width:30%}
 .nx svg,.nx i{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);flex:none}
 .nx i{border-radius:50%;color:#fff;font:700 calc(var(--u)*1.3)/calc(var(--u)*2.2) system-ui;text-align:center}
-#counts{display:flex;align-items:center;justify-content:space-around;min-width:0}
+#editbar{display:flex;align-items:center;justify-content:space-evenly}
+#editbar[hidden]{display:none}
+#editbar button{color:#fff;border:0;border-radius:6px;width:21%;height:70%;font-size:calc(var(--u)*1.8)}
+#counts[hidden]{display:none}
+#counts{cursor:pointer;display:flex;align-items:center;justify-content:space-around;min-width:0}
 .ct{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:calc(var(--u)*1.4);gap:2px}
 .chip{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:calc(var(--u)*1.3);position:relative}
 .chip.pair{background:#fff;border:2px solid #bbb}
@@ -50,6 +54,7 @@ svg{display:block}
 #play{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,35fr) minmax(0,65fr);gap:calc(var(--u)*.6);justify-items:center;align-items:center;min-height:0}
 .pill{width:80%;height:100%;border:3px solid var(--c);color:var(--c);border-radius:99px;font-size:calc(var(--u)*2);min-height:0}
 .pill[aria-pressed=true]{background:var(--c);color:#fff}
+.big.off{background:#fff;color:var(--c);border:3px solid var(--c)}
 .big{height:100%;max-width:100%;aspect-ratio:1;border-radius:50%;color:#fff;font-size:calc(var(--u)*3.6);border:4px solid #d4d4d4;background:radial-gradient(circle at 50% 30%,var(--c),#000 190%),var(--c);min-height:0}
 #side{grid-column:2;grid-row:1/5;border-left:2px solid #222;display:flex;flex-direction:column;align-items:center;justify-content:space-around}
 #side button[hidden]{display:none}
@@ -115,6 +120,7 @@ dialog button[aria-pressed=true]{background:#e8b400}
   <div id="bar">
     <div id="next"></div>
     <div id="counts"></div>
+    <div id="editbar" hidden><button id="edel" style="background:#b5121b">Delete</button><button id="eins" style="background:#26357d">Insert</button><button id="eup" style="background:#555">Update</button><button id="edone" style="background:#0b4f8f">Done</button></div>
   </div>
   <div id="input">
     <div id="keys"></div>
@@ -155,13 +161,18 @@ dialog button[aria-pressed=true]{background:#e8b400}
 /* ---------- road logic ---------- */
 const ROWS = 6;
 // Logical columns: a new column each time the winner changes. Ties sit on the previous entry.
-function columns(hands) {
+function columns(hands, rings) {
   const cols = []; let early = 0;
   for (const [i, h] of hands.entries()) {
     const last = cols.length ? cols[cols.length - 1] : null;
-    if (h.w === "T") { if (last) last[last.length - 1].ties++; else early++; continue; }
-    const cell = { i, k: h.w, ties: early, bp: h.bp, pp: h.pp, win: h.win }; early = 0;
-    if (last && last[0].k === h.w) last.push(cell); else cols.push([cell]);
+    if (h.w === "T") {
+      if (rings) { const t = { i, k: "T", ties: 0, bp: h.bp, pp: h.pp, win: h.win, n: h.n }; if (last) last.push(t); else cols.push([t]); }
+      else if (last) last[last.length - 1].ties++; else early++;
+      continue;
+    }
+    const cell = { i, n: h.n, k: h.w, ties: early, bp: h.bp, pp: h.pp, win: h.win }; early = 0;
+    const lead = last && last.find(c => c.k !== "T");
+    if (lead && lead.k === h.w) last.push(cell); else cols.push([cell]);
   }
   return { cols, early };
 }
@@ -219,13 +230,14 @@ const newShoe = () => ({ casino: "Princess Casino", city: "San Ignacio", name: "
 let data;
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!data || !data.shoes || !data.shoes.length) data = { shoes: [newShoe()], cur: 0 };
-const opt = data.opt = Object.assign({ beadRows: 6, tieNum: false, sideOn: false, swap: false, showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
+const opt = data.opt = Object.assign({ beadRows: 6, tieRing: true, percent: false, sideOn: false, swap: false, showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
 for (const s of data.shoes) for (const h of s.hands) if (h.s6) { h.sb = ["L6"]; delete h.s6; } // first version
 const shoe = () => data.shoes[data.cur];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const $$ = q => document.querySelectorAll(q);
-let pick = {}; // marks for the next hand
+let pick = {}; // marks for the next hand, or the hand being edited
+let sel = null; // index of the hand being edited
 
 /* ---------- drawing ---------- */
 const COL = { B: "#e01414", P: "#0a12e0", T: "#149c24", R: "#e01414", U: "#0a12e0" };
@@ -242,9 +254,12 @@ function grid(el, items, rows, minCols, step = 1) {
   let s = `<svg width="${w}" height="${h}" font-family="system-ui" font-weight="700" text-anchor="middle"><path d="${d}" stroke="#aaa" fill="none"/>`;
   for (const i of items) s += `<g transform="translate(${i.x * size} ${i.y * size})"` +
     (i.hand == null ? ">" : ` data-i="${i.hand}" style="cursor:pointer"><rect width="${size}" height="${size}" fill="transparent"/>`) +
+    (i.hand === sel && sel != null ? `<rect width="${size}" height="${size}" fill="#ffd400" data-sel="1"/>` : "") +
     `${i.svg(size)}</g>`;
   el.innerHTML = s + "</svg>";
   el.scrollLeft = max < 0 ? 0 : (max + 2) * size - el.clientWidth;
+  const m = el.querySelector("[data-sel]");
+  if (m) m.parentNode.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 const dot = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="#fff" stroke-width=".7"/>`;
 const extras = (h, s) =>
@@ -252,7 +267,7 @@ const extras = (h, s) =>
   (h.pp ? dot(s * .82, s * .82, s * .14, COL.P) : "") +
   (h.win ? `<text x="${s * .82}" y="${s * .3}" font-size="${s * .34}" fill="#6a0f9a" stroke="#fff" stroke-width="2.5" paint-order="stroke">★</text>` : "");
 function beadSvg(h, s) {
-  const sb = opt.sideOn && h.sb, text = sb ? h.sb[0] : h.n != null ? h.n : h.w;
+  const sb = opt.sideOn && h.sb, text = sb ? h.sb[0] : h.w;
   return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .43}" fill="${COL[h.w]}"/>` +
     `<text x="${s / 2}" y="${s * .67}" font-size="${s * (sb ? .4 : .5)}" fill="#fff">${text}</text>` +
     (h.nat ? dot(s * .16, s * .84, s * .14, "#ff9100") : "") + extras(h, s);
@@ -260,10 +275,13 @@ function beadSvg(h, s) {
 function bigSvg(c, s) {
   let tie = "";
   if (c.ties) {
-    if (!opt.tieNum) tie = `<path d="M${s * .15} ${s * .85}L${s * .85} ${s * .15}" stroke="${COL.T}" stroke-width="${s * .1}"/>`;
-    if (opt.tieNum || c.ties > 1) tie += `<text x="${s / 2}" y="${s * .69}" font-size="${s * .52}" fill="${COL.T}">${c.ties}</text>`;
+    tie = `<path d="M${s * .15} ${s * .85}L${s * .85} ${s * .15}" stroke="${COL.T}" stroke-width="${s * .1}"/>`;
+    if (c.ties > 1) tie += `<text x="${s / 2}" y="${s * .69}" font-size="${s * .52}" fill="${COL.T}">${c.ties}</text>`;
   }
-  return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .37}" fill="none" stroke="${COL[c.k]}" stroke-width="${s * .11}"/>` + tie + extras(c, s);
+  // a hand with a score is a solid circle showing the number
+  const solid = c.n != null;
+  return `<circle cx="${s / 2}" cy="${s / 2}" r="${solid ? s * .43 : s * .37}" fill="${solid ? COL[c.k] : "none"}" stroke="${COL[c.k]}" stroke-width="${solid ? 0 : s * .11}"/>` +
+    (solid ? `<text x="${s / 2}" y="${s * .69}" font-size="${s * .55}" fill="#fff">${c.n}</text>` : "") + tie + extras(c, s);
 }
 function mark(road, col, s) {
   const c = COL[col];
@@ -291,7 +309,7 @@ function render() {
 
   grid($("bead"), hands.map((h, i) => ({ x: Math.floor(i / opt.beadRows), y: i % opt.beadRows, hand: i, svg: s => beadSvg(h, s) })), opt.beadRows, 6);
 
-  const { cols, early } = columns(hands);
+  const { cols, early } = columns(hands, opt.tieRing);
   const big = layout(cols).map(i => ({ x: i.x, y: i.y, hand: i.cell.i, svg: s => bigSvg(i.cell, s) }));
   if (!cols.length && early) big.push({ x: 0, y: 0, svg: s => bigSvg({ k: "T", ties: early }, s) });
   grid($("big"), big, ROWS, 20);
@@ -315,7 +333,7 @@ function render() {
 
   const count = f => hands.filter(f).length;
   const chip = (label, color, n, cls = "") =>
-    `<div class="ct"><div class="chip ${cls}" style="${cls ? "--d:" + color : "background:" + color}">${label}</div>${n}</div>`;
+    `<div class="ct"><div class="chip ${cls}" style="${cls ? "--d:" + color : "background:" + color}">${label}</div>${opt.percent && label !== "#" ? (hands.length ? Math.round(n * 100 / hands.length) : 0) + "%" : n}</div>`;
   $("counts").innerHTML = chip("#", "#999", hands.length) +
     ["B", "P", "T"].map(w => chip(w, COL[w], count(h => h.w === w))).join("") +
     chip("N", "#ff9100", count(h => h.nat)) +
@@ -326,7 +344,7 @@ function render() {
   $("nrows").textContent = opt.beadRows;
   $("less").disabled = opt.beadRows <= 3;
   $("more").disabled = opt.beadRows >= 6;
-  $("tieicon").textContent = opt.tieNum ? "1" : "╱";
+  $("tieicon").textContent = opt.tieRing ? "◯" : "╱";
   $("special").style.visibility = opt.sideOn ? "" : "hidden";
   $("sidebets").hidden = !opt.sideOn;
   renderPick();
@@ -339,30 +357,53 @@ const offered = () => used().filter(s => s[3] === pick.n);
 const sideFor = (h, chosen) => used().filter(s => s[2] === h.w && s[3] === h.n && (chosen.includes(s[0]) || s[0] === "L6"))
   .map(s => s[0]).sort((a, b) => (a === "L6") - (b === "L6"));
 function renderPick() {
-  $$("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === "N" ? !!pick.nat : b.dataset.k === String(pick.n)));
+  const editing = sel != null, hands = shoe().hands;
+  $("editbar").hidden = !editing;
+  $("counts").hidden = editing;
+  $$("[data-w]").forEach(b => {
+    b.classList.toggle("off", editing && pick.w !== b.dataset.w);
+    b.textContent = pick.n != null ? pick.n : b.dataset.w;
+  });
+  const marked = pick.n != null || pick.bp || pick.pp || pick.nat || pick.win;
+  $("undo").textContent = editing ? "Undo" : "←";
+  $("undo").style.setProperty("--c", !editing && hands.length && !marked ? "#f0a500" : "#808080");
+  const at = editing ? sel : hands.length;
+  $$("[data-nav]").forEach(b => b.disabled = +b.dataset.nav === 0 || +b.dataset.nav === -1 ? at <= 0 : !editing || at >= hands.length - 1);
+  $$("[data-k]").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.k === "N" ? !!pick.nat : b.dataset.k === String(pick.n));
+    if (b.dataset.k === "N") b.disabled = pick.n != null && pick.n < 8;
+  });
   $$("[data-t]").forEach(b => b.setAttribute("aria-pressed", !!pick[b.dataset.t]));
   $("special").disabled = !offered().length;
   $("special").textContent = pick.sb ? pick.sb.join(" ") : "Special";
   $("special").setAttribute("aria-pressed", !!pick.sb);
 }
 function add(w) {
+  if (sel != null) { pick.w = w; renderPick(); return; }
   const h = { w };
   for (const k of ["bp", "pp", "nat", "win"]) if (pick[k]) h[k] = 1;
   if (pick.n != null) h.n = pick.n;
   const sb = sideFor(h, pick.sb || []);
   if (sb.length) h.sb = sb;
   shoe().hands.push(h);
-  pick = {}; save(); render();
+  pick = {}; sel = null; save(); render();
 }
-function undo() { shoe().hands.pop(); pick = {}; save(); render(); }
+function undo() {
+  if (sel != null) return select(sel); // throw away unsaved changes
+  shoe().hands.pop(); pick = {}; save(); render();
+}
+function select(i) {
+  sel = i; pick = i == null ? {} : { ...shoe().hands[i] };
+  render();
+}
 
 ["1", "2", "3", "C", "4", "5", "6", "N", "7", "8", "9", "0"].forEach(k => {
   const b = document.createElement("button");
   b.textContent = b.dataset.k = k;
   b.onclick = () => {
-    if (k === "C") pick = {};
+    if (k === "C") pick = sel == null ? {} : { w: pick.w };
     else if (k === "N") pick.nat = !pick.nat;
-    else { pick.n = pick.n === +k ? null : +k; delete pick.sb; }
+    else { pick.n = pick.n === +k ? null : +k; delete pick.sb; if (pick.n != null && pick.n < 8) delete pick.nat; }
     renderPick();
   };
   $("keys").append(b);
@@ -372,15 +413,31 @@ $$("[data-t]").forEach(b => b.onclick = () => { pick[b.dataset.t] = !pick[b.data
 $("undo").onclick = undo;
 $("less").onclick = () => { opt.beadRows--; save(); render(); };
 $("more").onclick = () => { opt.beadRows++; save(); render(); };
-$("tiemode").onclick = () => { opt.tieNum = !opt.tieNum; save(); render(); };
+$("tiemode").onclick = () => { opt.tieRing = !opt.tieRing; save(); render(); };
 $$("[data-nav]").forEach(b => b.onclick = () => {
-  const d = +b.dataset.nav;
-  $$(".road").forEach(r => {
-    if (d === 0) r.scrollLeft = 0;
-    else if (d === 9) r.scrollLeft = r.scrollWidth;
-    else r.scrollLeft += d * r.clientWidth / 2;
-  });
+  const d = +b.dataset.nav, n = shoe().hands.length, at = sel == null ? n : sel;
+  if (n) select(d === 0 ? 0 : d === 9 ? n - 1 : Math.max(0, Math.min(n - 1, at + d)));
 });
+$("counts").onclick = () => { opt.percent = !opt.percent; save(); render(); };
+
+/* ---------- edit a recorded hand (tap it, or use the arrows) ---------- */
+function commit(remove, insert) {
+  let value = null;
+  if (insert) {
+    value = { w: pick.w };
+    for (const k of ["bp", "pp", "nat", "win"]) if (pick[k]) value[k] = 1;
+    if (pick.n != null) value.n = pick.n;
+    const sb = opt.sideOn ? sideFor(value, pick.sb || []) : pick.sb || [];
+    if (sb.length) value.sb = sb;
+  }
+  shoe().hands.splice(sel, remove, ...(value ? [value] : []));
+  save();
+}
+$("eup").onclick = () => { commit(1, true); select(sel); };
+$("eins").onclick = () => { commit(0, true); select(sel); };
+$("edel").onclick = () => { commit(1, false); const n = shoe().hands.length; select(n ? Math.min(sel, n - 1) : null); };
+$("edone").onclick = () => select(null);
+$$("#big, #bead").forEach(el => el.onclick = e => { const g = e.target.closest("[data-i]"); if (g) select(+g.dataset.i); });
 
 /* ---------- dialogs ---------- */
 const dlg = $("dlg");
@@ -409,7 +466,7 @@ drop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => ({ list: showL
 
 function reset() {
   if (!shoe().hands.length || !confirm("Clear all hands on this scoreboard? This cannot be undone.")) return;
-  shoe().hands = []; pick = {}; save(); render();
+  shoe().hands = []; pick = {}; sel = null; save(); render();
 }
 function share() {
   const s = shoe(), n = w => s.hands.filter(h => h.w === w).length;
@@ -432,12 +489,12 @@ function showList() {
       <div class="road"></div>
       <div class="lsum"><div>Hands ${s.hands.length}</div><div>${chip("B", COL.B, n("B"))}${chip("P", COL.P, n("P"))}${chip("T", COL.T, n("T"))}${used().map(x => chip(x[0], x[4], s.hands.filter(h => h.sb && h.sb.includes(x[0])).length)).join("")}</div></div>`;
     rows.append(row);
-    const { cols, early } = columns(s.hands);
+    const { cols, early } = columns(s.hands, opt.tieRing);
     const items = layout(cols).map(c => ({ x: c.x, y: c.y, svg: z => bigSvg(c.cell, z) }));
     if (!cols.length && early) items.push({ x: 0, y: 0, svg: z => bigSvg({ k: "T", ties: early }, z) });
     const road = row.querySelector(".road");
     grid(road, items, ROWS, 16);
-    road.onclick = () => { data.cur = i; pick = {}; save(); list.hidden = true; render(); };
+    road.onclick = () => { data.cur = i; pick = {}; sel = null; save(); list.hidden = true; render(); };
     row.querySelector(".who").onclick = () => details(i);
   });
 }
@@ -459,7 +516,7 @@ $("ladd").onclick = () => {
   const s = newShoe();
   s.casino = shoe().casino || s.casino; s.city = shoe().city || s.city;
   data.shoes.push(s); data.cur = data.shoes.length - 1;
-  pick = {}; save(); list.hidden = true; render();
+  pick = {}; sel = null; save(); list.hidden = true; render();
 };
 $("lclose").onclick = () => { list.hidden = true; render(); };
 
@@ -469,9 +526,9 @@ $("settings").onclick = () => {
     <label>Bead road layout<select id="brows">${[3, 4, 5, 6].map(n => `<option value="${n}" ${n === opt.beadRows ? "selected" : ""}>${n} Rows</option>`).join("")}</select></label>
     ${box("sideOn", "Side bets")}
     <p><b>Show options</b></p>
-    ${box("showSmall", "Big Eye, Small and Cockroach roads")}${box("showNext", "Next")}${box("showCounts", "Counts")}${box("showKeys", "Score keypad")}${box("tieNum", "Ties as a number")}
+    ${box("showSmall", "Big Eye, Small and Cockroach roads")}${box("showNext", "Next")}${box("showCounts", "Counts")}${box("showKeys", "Score keypad")}${box("tieRing", "Ties as rings on the Big Road")}
     ${document.documentElement.requestFullscreen ? '<button id="full">Full screen</button>' : ""}`);
-  dlg.querySelectorAll("[data-o]").forEach(c => c.onchange = () => { opt[c.dataset.o] = c.checked; pick = {}; save(); render(); });
+  dlg.querySelectorAll("[data-o]").forEach(c => c.onchange = () => { opt[c.dataset.o] = c.checked; pick = {}; sel = null; save(); render(); });
   $("swap").onclick = () => { opt.swap = !opt.swap; save(); render(); $("settings").click(); };
   $("brows").onchange = e => { opt.beadRows = +e.target.value; save(); render(); };
   if ($("full")) $("full").onclick = () => {
@@ -499,42 +556,11 @@ $("sidebets").onclick = () => {
 };
 $("about").onclick = () => open("How to use", `
   <p>Press <b>P</b>, <b>B</b> or <b>T</b> to record a hand. <b>←</b> removes the last one.</p>
-  <p>To <b>edit</b> an earlier hand, tap it on the Big Road or the Bead Plate: change it, delete it, or insert a missed hand before it.</p>
+  <p>To <b>edit</b> a hand, tap it or step to it with « ‹ › », change what you need, then press <b>Update</b>, <b>Insert</b> (adds it before) or <b>Delete</b>, and <b>Done</b>. Tap the counts to see percentages. The <b>Tie</b> button shows ties as rings or slashes.</p>
   <p>Side bets are off; switch them on in Settings.</p>
   <p>Before pressing, you can add the winning score (0–9), <b>N</b> for a natural, the pairs, <b>Win</b> (your bet won, shown as ★) or, with side bets on, a <b>Special</b> side bet (after a score of 6, 7 or 8). <b>C</b> clears.</p>
   <p>Roads: Big Road on top; Big Eye Boy, Small Road and Cockroach Pig on the left; Bead Plate on the right.</p>
   <p>by Ekin Ozgur · built with Claude Code</p>`);
-
-/* ---------- edit a recorded hand (tap it) ---------- */
-function editHand(i) {
-  const h = { ...shoe().hands[i] };
-  const draw = () => {
-    const btn = (attr, val, label, on) => `<button data-${attr}="${val}" aria-pressed="${!!on}">${label}</button>`;
-    open(`Edit hand ${i + 1}`,
-      `<p>${[["P", "Player"], ["B", "Banker"], ["T", "Tie"]].map(([w, l]) => btn("ew", w, l, h.w === w)).join("")}</p>
-       <p>${[["pp", "P.Pair"], ["bp", "B.Pair"], ["nat", "Natural"], ["win", "Win"]].map(([k, l]) => btn("ek", k, l, h[k])).join("")}</p>
-       <label>Winning score<select id="escore"><option value="">none</option>${[0,1,2,3,4,5,6,7,8,9].map(n => `<option ${h.n === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-       ${used().filter(s => s[2] === h.w && s[3] === h.n).map(s => btn("es", s[0], s[1], (h.sb || []).includes(s[0]))).join("")}
-       <p><button id="esave" style="background:#149c24;color:#fff">Save</button><button id="edel">Delete hand</button><button id="eins">Insert as new hand before</button></p>`);
-    dlg.querySelectorAll("[data-ew]").forEach(b => b.onclick = () => { h.w = b.dataset.ew; draw(); });
-    dlg.querySelectorAll("[data-ek]").forEach(b => b.onclick = () => { const k = b.dataset.ek; h[k] ? delete h[k] : h[k] = 1; draw(); });
-    dlg.querySelectorAll("[data-es]").forEach(b => b.onclick = () => {
-      const set = new Set(h.sb || []), c = b.dataset.es;
-      set.has(c) ? set.delete(c) : set.add(c); h.sb = [...set]; draw();
-    });
-    $("escore").onchange = e => { if (e.target.value === "") delete h.n; else h.n = +e.target.value; draw(); };
-    const done = (remove, value) => {
-      if (value && opt.sideOn) { const sb = sideFor(value, value.sb || []); if (sb.length) value.sb = sb; else delete value.sb; }
-      shoe().hands.splice(i, remove, ...(value ? [value] : []));
-      save(); render(); dlg.close();
-    };
-    $("esave").onclick = () => done(1, h);
-    $("eins").onclick = () => done(0, h);
-    $("edel").onclick = () => done(1);
-  };
-  draw();
-}
-$$("#big, #bead").forEach(el => el.onclick = e => { const g = e.target.closest("[data-i]"); if (g) editHand(+g.dataset.i); });
 
 addEventListener("keydown", e => {
   if (dlg.open || !list.hidden || e.ctrlKey || e.metaKey || e.repeat) return;
