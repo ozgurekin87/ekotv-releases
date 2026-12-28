@@ -324,6 +324,7 @@ function applyLook() {
   document.documentElement.classList.toggle("lock", opt.lock);
   COL.B = SIDECOL[opt.cb];
   COL.P = SIDECOL[opt.cp];
+  COL.R = COL.B; COL.U = COL.P; // small roads and Next follow the chosen colours
   for (const w of ["B", "P"]) {
     document.querySelector(`[data-w="${w}"]`).style.setProperty("--c", COL[w]);
     document.querySelector(`[data-t="${w === "B" ? "bp" : "pp"}"]`).style.setProperty("--c", COL[w]);
