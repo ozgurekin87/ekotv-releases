@@ -587,6 +587,15 @@ $("settings").onclick = () => {
     dlg.close();
   };
 };
+const PAYS = [
+  ["SUPER 7 (S7)", "#4a7fdc", "4-card x30 · 5-card x40 · 6-card x100", "Player 7 against Banker 6"],
+  ["LUCKY 7 (L7)", "#7aaedb", "2-card x6 · 3-card x15", "Player 7 against Banker 0-6"],
+  ["LUCKY 6 (L6)", "#e0ae00", "2-card x12 · 3-card x20", "Banker 6"],
+  ["SMALL 6 (S6)", "#2a8c00", "2-card x22", "Banker 6"],
+  ["BIG 6 (B6)", "#d20008", "3-card x50", "Banker 6"],
+  ["PLAYER 8 (P8)", "#a3200a", "3-card x25", "Player 8"],
+  ["BANKER 7 (B7)", "#d97700", "3-card x40", "Banker 7"]
+];
 $("sidebets").onclick = () => { opt.sideOn = !opt.sideOn; pick = sel == null ? {} : pick; save(); render(); };
 $("about").onclick = () => {
   open("Side bets", `<table>${PAYS.map(r => `<tr><td style="background:${r[1]}">${r[0]}</td><td>${r[2]}</td><td>Win with ${r[3]}</td></tr>`).join("")}</table>`);
