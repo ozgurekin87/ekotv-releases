@@ -84,22 +84,38 @@ table{border-collapse:collapse;width:100%;background:#15151f;color:#ddd;font-siz
 td{border:1px solid #444;padding:7px;text-align:center}
 td:first-child{color:#fff;font-weight:800}
 dialog.wide{width:min(720px,96vw)}
-dialog{margin:auto;border:0;border-radius:12px;padding:16px;width:min(420px,92vw);max-height:92vh;overflow:auto;-webkit-user-select:text;user-select:text}
-dialog::backdrop{background:#000a}
-dialog h2{font-size:18px;margin-bottom:10px}
-dialog p,dialog label{display:block;margin:8px 0;font-size:15px;line-height:1.4}
-dialog input[type=text],dialog select{font:inherit;width:100%;padding:8px;margin-top:4px}
-dialog button{padding:10px 14px;border-radius:8px;margin:4px 4px 0 0}
-dialog button[aria-pressed=true]{background:#e8b400}
+dialog{margin:auto;padding:0;width:min(440px,92vw);max-height:92vh;overflow:auto;background:#1c1d2b;color:#eef;border:3px solid #d5a84e;border-radius:16px;box-shadow:0 20px 60px #000a;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:#000b}
+dialog h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px 52px;background:linear-gradient(#f4c766,#cf9c3e);color:#3a1d0c;font-size:18px;letter-spacing:1px;text-transform:uppercase;text-align:center}
+#close{padding:0;margin:0;position:absolute;right:10px;top:9px;width:36px;height:36px;border-radius:50%;border:2px solid #f7dc9a;background:#141416;color:#fff;font-size:17px}
+.body{padding:8px 16px 16px}
+.sec{margin:14px 0 2px;color:#f4c766;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+dialog p{margin:10px 0;font-size:15px;line-height:1.5}
+dialog label{display:block;margin:10px 0;font-size:15px}
+.row,dialog label.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:11px 2px;min-height:50px;border-bottom:1px solid #34364a}
+dialog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;border-radius:99px;background:#565a70;position:relative;cursor:pointer;transition:background .2s}
+dialog input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006;transition:left .2s}
+dialog input[type=checkbox]:checked{background:#22a447}
+dialog input[type=checkbox]:checked::after{left:23px}
+.seg{display:flex;background:#0f1019;border-radius:99px;padding:3px}
+dialog .seg button{margin:0;padding:6px 14px;border:0;border-radius:99px;background:none;color:#aab}
+dialog .seg button[aria-pressed=true]{background:#fff;color:#111}
+dialog input[type=text],dialog select{font:inherit;width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #4a4d66;background:#fff;color:#111}
+dialog button{padding:10px 14px;border-radius:10px;margin:4px 4px 0 0}
 @media(orientation:portrait){
-  :root{--u:min(1.55vw,1.15vh)}
-  #app{grid-template-rows:minmax(0,24fr) minmax(0,34fr) minmax(0,14fr) minmax(0,28fr)}
-  #mid{grid-template-columns:minmax(0,1fr) calc(var(--u)*5) minmax(0,.45fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-  #derived{grid-column:1/4;border-right:0;border-bottom:2px solid #222}
-  #bar{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-  #input{grid-template-columns:minmax(0,40fr) minmax(0,60fr);padding:6px}
-  .big{width:100%;height:auto;max-height:100%}
-  .pill{width:100%;height:auto;aspect-ratio:1.8;font-size:calc(var(--u)*1.8);border-width:2px}
+  html:not(.lock){--u:min(1.55vw,1.15vh)}
+  html:not(.lock) #app{grid-template-rows:minmax(0,24fr) minmax(0,34fr) minmax(0,14fr) minmax(0,28fr)}
+  html:not(.lock) #mid{grid-template-columns:minmax(0,1fr) calc(var(--u)*5) minmax(0,.45fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  html:not(.lock) #derived{grid-column:1/4;border-right:0;border-bottom:2px solid #222}
+  html:not(.lock) #bar{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  html:not(.lock) #input{grid-template-columns:minmax(0,40fr) minmax(0,60fr);padding:6px}
+  html:not(.lock) .big{width:100%;height:auto;max-height:100%}
+  html:not(.lock) .pill{width:100%;height:auto;aspect-ratio:1.8;font-size:calc(var(--u)*1.8);border-width:2px}
+  html.lock{--u:min(1vh,2vw)}
+  html.lock body{position:fixed;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);
+    padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
+  html.lock dialog{transform:rotate(90deg);position:fixed;inset:auto;top:50%;left:50%;margin:0;translate:-50% -50%;max-width:none;width:min(440px,92vh);max-height:92vw}
+  html.lock dialog.wide{width:min(720px,94vh)}
 }
 </style>
 </head>
@@ -232,7 +248,7 @@ const newShoe = () => ({ casino: "Princess Casino", city: "San Ignacio", name: "
 let data;
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!data || !data.shoes || !data.shoes.length) data = { shoes: [newShoe()], cur: 0 };
-const opt = data.opt = Object.assign({ beadRows: 6, tieRing: true, percent: false, sideOn: false, swap: false, showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
+const opt = data.opt = Object.assign({ beadRows: 6, lock: true, tieRing: true, percent: false, sideOn: false, swap: false, showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
 for (const s of data.shoes) for (const h of s.hands) if (h.s6) { h.sb = ["L6"]; delete h.s6; } // first version
 const shoe = () => data.shoes[data.cur];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
@@ -294,6 +310,7 @@ function mark(road, col, s) {
 const ROADS = [["eye", 1], ["small", 2], ["roach", 3]];
 
 function applyLook() {
+  document.documentElement.classList.toggle("lock", opt.lock);
   COL.B = opt.swap ? "#0a12e0" : "#e01414";
   COL.P = opt.swap ? "#e01414" : "#0a12e0";
   for (const w of ["B", "P"]) {
@@ -446,7 +463,7 @@ $$("#big, #bead").forEach(el => el.onclick = e => { const g = e.target.closest("
 const dlg = $("dlg");
 function open(title, html) {
   dlg.classList.remove("wide");
-  dlg.innerHTML = `<h2>${title}</h2>${html}<p><button id="close">Close</button></p>`;
+  dlg.innerHTML = `<h2>${title}<button id="close" aria-label="Close">✕</button></h2><div class="body">${html}</div>`;
   $("close").onclick = () => dlg.close();
   if (!dlg.open) dlg.showModal();
 }
@@ -468,8 +485,14 @@ addEventListener("click", () => drop.hidden = true);
 drop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => ({ list: showList, reset, share, help: () => help(), settings: () => $("settings").click() })[b.dataset.go]());
 
 function reset() {
-  if (!shoe().hands.length || !confirm("Clear all hands on this scoreboard? This cannot be undone.")) return;
-  shoe().hands = []; pick = {}; sel = null; save(); render();
+  const n = shoe().hands.length;
+  open("Reset", n
+    ? `<p style="text-align:center">Clear all <b>${n}</b> hands on this scoreboard?<br>This cannot be undone.</p>
+       <p style="display:flex;gap:10px"><button id="rno" style="flex:1">Cancel</button><button id="ryes" style="flex:1;background:#c0121a;color:#fff;border-color:#c0121a">Reset</button></p>`
+    : `<p style="text-align:center">There are no hands to clear.</p>`);
+  if (!n) return;
+  $("rno").onclick = () => dlg.close();
+  $("ryes").onclick = () => { shoe().hands = []; pick = {}; sel = null; save(); render(); dlg.close(); };
 }
 function share() {
   const s = shoe(), n = w => s.hands.filter(h => h.w === w).length;
@@ -524,36 +547,35 @@ $("ladd").onclick = () => {
 $("lclose").onclick = () => { list.hidden = true; render(); };
 
 $("settings").onclick = () => {
-  const box = (k, label) => `<label><input type="checkbox" data-o="${k}" ${opt[k] ? "checked" : ""}> ${label}</label>`;
-  open("Settings", `<p>Colour <button id="swap"><b style="color:${COL.B}">Banker</b> &nbsp; <b style="color:${COL.P}">Player</b></button></p>
-    <label>Bead road layout<select id="brows">${[3, 4, 5, 6].map(n => `<option value="${n}" ${n === opt.beadRows ? "selected" : ""}>${n} Rows</option>`).join("")}</select></label>
+  const top = dlg.open ? dlg.scrollTop : 0;
+  const box = (k, label) => `<label class="row"><span>${label}</span><input type="checkbox" data-o="${k}" ${opt[k] ? "checked" : ""}></label>`;
+  const seg = (name, items) => `<span class="seg">${items.map(([v, label, on]) => `<button data-${name}="${v}" aria-pressed="${on}">${label}</button>`).join("")}</span>`;
+  const dot = w => `<b style="color:${COL[w]}">●</b> ${w === "B" ? "Banker" : "Player"}`;
+  open("Settings", `<div class="sec">Board</div>
+    <div class="row"><span>Colours<br><small>${dot("B")} &nbsp; ${dot("P")}</small></span><button id="swap">⇄ Swap</button></div>
+    <div class="row"><span>Bead road rows</span>${seg("rows", [3, 4, 5, 6].map(n => [n, n, n === opt.beadRows]))}</div>
+    ${box("tieRing", "Ties as rings")}
+    <div class="sec">Show</div>
+    ${box("showSmall", "Big Eye, Small, Cockroach")}${box("showNext", "Next")}${box("showCounts", "Counts")}${box("showKeys", "Score keypad")}
+    <div class="sec">Side bets</div>
     ${box("sideOn", "Side bets")}
-    ${opt.sideOn ? "<p><b>Side bets to count</b></p>" + SIDE.map(s => `<label><input type="checkbox" data-c="${s[0]}" ${opt.side.includes(s[0]) ? "checked" : ""}> ${s[0]} · ${s[1]}</label>`).join("") : ""}
-    <p><b>Show options</b></p>
-    ${box("showSmall", "Big Eye, Small and Cockroach roads")}${box("showNext", "Next")}${box("showCounts", "Counts")}${box("showKeys", "Score keypad")}${box("tieRing", "Ties as rings on the Big Road")}
-    ${document.documentElement.requestFullscreen ? '<button id="full">Full screen</button>' : ""}`);
-  dlg.querySelectorAll("[data-o]").forEach(c => c.onchange = () => { opt[c.dataset.o] = c.checked; pick = {}; sel = null; save(); render(); });
+    ${opt.sideOn ? SIDE.map(s => `<label class="row"><span><span class="chip" style="display:inline-flex;width:28px;height:28px;font-size:12px;vertical-align:middle;margin-right:8px;background:${s[4]}">${s[0]}</span>${s[1]}</span><input type="checkbox" data-c="${s[0]}" ${opt.side.includes(s[0]) ? "checked" : ""}></label>`).join("") : ""}
+    <div class="sec">Screen</div>
+    ${box("lock", "Keep landscape (no rotating)")}
+    ${document.documentElement.requestFullscreen ? '<p><button id="full">⛶ Full screen</button></p>' : ""}`);
+  dlg.scrollTop = top;
+  dlg.querySelectorAll("[data-o]").forEach(c => c.onchange = () => { opt[c.dataset.o] = c.checked; pick = sel == null ? {} : pick; save(); render(); if (c.dataset.o === "sideOn") $("settings").click(); });
   dlg.querySelectorAll("[data-c]").forEach(c => c.onchange = () => {
     opt.side = [...dlg.querySelectorAll("[data-c]:checked")].map(i => i.dataset.c);
     delete pick.sb; save(); render();
   });
-  dlg.querySelector('[data-o="sideOn"]').addEventListener("change", () => $("settings").click());
+  dlg.querySelectorAll("[data-rows]").forEach(b => b.onclick = () => { opt.beadRows = +b.dataset.rows; save(); render(); $("settings").click(); });
   $("swap").onclick = () => { opt.swap = !opt.swap; save(); render(); $("settings").click(); };
-  $("brows").onchange = e => { opt.beadRows = +e.target.value; save(); render(); };
   if ($("full")) $("full").onclick = () => {
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     dlg.close();
   };
 };
-const PAYS = [
-  ["SUPER 7 (S7)", "#4a7fdc", "4-card x30 · 5-card x40 · 6-card x100", "Player 7 against Banker 6"],
-  ["LUCKY 7 (L7)", "#7aaedb", "2-card x6 · 3-card x15", "Player 7 against Banker 0-6"],
-  ["LUCKY 6 (L6)", "#e0ae00", "2-card x12 · 3-card x20", "Banker 6"],
-  ["SMALL 6 (S6)", "#2a8c00", "2-card x22", "Banker 6"],
-  ["BIG 6 (B6)", "#d20008", "3-card x50", "Banker 6"],
-  ["PLAYER 8 (P8)", "#a3200a", "3-card x25", "Player 8"],
-  ["BANKER 7 (B7)", "#d97700", "3-card x40", "Banker 7"]
-];
 $("sidebets").onclick = () => { opt.sideOn = !opt.sideOn; pick = sel == null ? {} : pick; save(); render(); };
 $("about").onclick = () => {
   open("Side bets", `<table>${PAYS.map(r => `<tr><td style="background:${r[1]}">${r[0]}</td><td>${r[2]}</td><td>Win with ${r[3]}</td></tr>`).join("")}</table>`);
