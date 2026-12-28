@@ -57,7 +57,7 @@ svg{display:block}
 .big.off{background:#fff;color:var(--c);border:3px solid var(--c)}
 .big{height:100%;max-width:100%;aspect-ratio:1;border-radius:50%;color:#fff;font-size:calc(var(--u)*3.6);border:4px solid #d4d4d4;background:radial-gradient(circle at 50% 30%,var(--c),#000 190%),var(--c);min-height:0}
 #side{grid-column:2;grid-row:1/5;border-left:2px solid #222;display:flex;flex-direction:column;align-items:center;justify-content:space-around}
-#side button[hidden]{display:none}
+#side button.isoff{filter:grayscale(1) contrast(2)}
 #side button{border:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:calc(var(--u)*1.3);font-weight:500}
 #side span{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*3)}
 #side .menu{background:#b5121b;color:#fff;border-radius:8px}
@@ -138,8 +138,8 @@ dialog button[aria-pressed=true]{background:#e8b400}
   <nav id="side">
     <button id="menu" aria-label="Menu"><span class="menu">☰</span></button>
     <button id="settings"><span>⚙︎</span>Settings</button>
-    <button id="sidebets" aria-label="Side bets"><span class="sb">SIDE<br>BETS</span></button>
-    <button id="about" aria-label="Info"><span class="inf">i</span></button>
+    <button id="sidebets" aria-label="Side bets on or off"><span class="sb">SIDE<br>BETS</span></button>
+    <button id="about" aria-label="Side bet pay table"><span class="inf">i</span></button>
     <button id="tiemode"><span class="tm" id="tieicon"></span>Tie</button>
   </nav>
 </div>
@@ -346,7 +346,8 @@ function render() {
   $("more").disabled = opt.beadRows >= 6;
   $("tieicon").textContent = opt.tieRing ? "◯" : "╱";
   $("special").style.visibility = opt.sideOn ? "" : "hidden";
-  $("sidebets").hidden = !opt.sideOn;
+  $("sidebets").classList.toggle("isoff", !opt.sideOn);
+  $("sidebets").setAttribute("aria-pressed", opt.sideOn);
   renderPick();
 }
 
@@ -462,7 +463,7 @@ $("special").onclick = () => {
 const drop = $("drop"), list = $("list");
 $("menu").onclick = e => { e.stopPropagation(); drop.hidden = !drop.hidden; };
 addEventListener("click", () => drop.hidden = true);
-drop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => ({ list: showList, reset, share, help: () => $("about").click(), settings: () => $("settings").click() })[b.dataset.go]());
+drop.querySelectorAll("[data-go]").forEach(b => b.onclick = () => ({ list: showList, reset, share, help: () => help(), settings: () => $("settings").click() })[b.dataset.go]());
 
 function reset() {
   if (!shoe().hands.length || !confirm("Clear all hands on this scoreboard? This cannot be undone.")) return;
@@ -525,10 +526,16 @@ $("settings").onclick = () => {
   open("Settings", `<p>Colour <button id="swap"><b style="color:${COL.B}">Banker</b> &nbsp; <b style="color:${COL.P}">Player</b></button></p>
     <label>Bead road layout<select id="brows">${[3, 4, 5, 6].map(n => `<option value="${n}" ${n === opt.beadRows ? "selected" : ""}>${n} Rows</option>`).join("")}</select></label>
     ${box("sideOn", "Side bets")}
+    ${opt.sideOn ? "<p><b>Side bets to count</b></p>" + SIDE.map(s => `<label><input type="checkbox" data-c="${s[0]}" ${opt.side.includes(s[0]) ? "checked" : ""}> ${s[0]} · ${s[1]}</label>`).join("") : ""}
     <p><b>Show options</b></p>
     ${box("showSmall", "Big Eye, Small and Cockroach roads")}${box("showNext", "Next")}${box("showCounts", "Counts")}${box("showKeys", "Score keypad")}${box("tieRing", "Ties as rings on the Big Road")}
     ${document.documentElement.requestFullscreen ? '<button id="full">Full screen</button>' : ""}`);
   dlg.querySelectorAll("[data-o]").forEach(c => c.onchange = () => { opt[c.dataset.o] = c.checked; pick = {}; sel = null; save(); render(); });
+  dlg.querySelectorAll("[data-c]").forEach(c => c.onchange = () => {
+    opt.side = [...dlg.querySelectorAll("[data-c]:checked")].map(i => i.dataset.c);
+    delete pick.sb; save(); render();
+  });
+  dlg.querySelector('[data-o="sideOn"]').addEventListener("change", () => $("settings").click());
   $("swap").onclick = () => { opt.swap = !opt.swap; save(); render(); $("settings").click(); };
   $("brows").onchange = e => { opt.beadRows = +e.target.value; save(); render(); };
   if ($("full")) $("full").onclick = () => {
@@ -545,19 +552,15 @@ const PAYS = [
   ["PLAYER 8 (P8)", "#a3200a", "3-card x25", "Player 8"],
   ["BANKER 7 (B7)", "#d97700", "3-card x40", "Banker 7"]
 ];
-$("sidebets").onclick = () => {
-  open("Side bets", `<table>${PAYS.map(r => `<tr><td style="background:${r[1]}">${r[0]}</td><td>${r[2]}</td><td>Win with ${r[3]}</td></tr>`).join("")}</table>
-    <p><b>Count these</b></p>` + SIDE.map(s => `<label><input type="checkbox" value="${s[0]}" ${opt.side.includes(s[0]) ? "checked" : ""}> ${s[0]} · ${s[1]}</label>`).join(""));
+$("sidebets").onclick = () => { opt.sideOn = !opt.sideOn; pick = sel == null ? {} : pick; save(); render(); };
+$("about").onclick = () => {
+  open("Side bets", `<table>${PAYS.map(r => `<tr><td style="background:${r[1]}">${r[0]}</td><td>${r[2]}</td><td>Win with ${r[3]}</td></tr>`).join("")}</table>`);
   dlg.classList.add("wide");
-  dlg.querySelectorAll("input").forEach(c => c.onchange = () => {
-    opt.side = [...dlg.querySelectorAll("input:checked")].map(i => i.value);
-    delete pick.sb; save(); render();
-  });
 };
-$("about").onclick = () => open("How to use", `
+const help = () => open("How to use", `
   <p>Press <b>P</b>, <b>B</b> or <b>T</b> to record a hand. <b>←</b> removes the last one.</p>
   <p>To <b>edit</b> a hand, tap it or step to it with « ‹ › », change what you need, then press <b>Update</b>, <b>Insert</b> (adds it before) or <b>Delete</b>, and <b>Done</b>. Tap the counts to see percentages. The <b>Tie</b> button shows ties as rings or slashes.</p>
-  <p>Side bets are off; switch them on in Settings.</p>
+  <p>The <b>Side Bets</b> button turns side bets on and off; <b>i</b> shows what they pay.</p>
   <p>Before pressing, you can add the winning score (0–9), <b>N</b> for a natural, the pairs, <b>Win</b> (your bet won, shown as ★) or, with side bets on, a <b>Special</b> side bet (after a score of 6, 7 or 8). <b>C</b> clears.</p>
   <p>Roads: Big Road on top; Big Eye Boy, Small Road and Cockroach Pig on the left; Bead Plate on the right.</p>
   <p>by Ekin Ozgur · built with Claude Code</p>`);
