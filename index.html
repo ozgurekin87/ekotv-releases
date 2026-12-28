@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Baccarat">
+<title>Baccarat Scoreboard</title>
+<style>
+:root{--b:#d8232a;--p:#1546d6;--t:#128a3a;--y:#e8b400;--bg:#0f1720;--card:#1b2632;--ink:#eef2f6;--mute:#93a3b5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding:10px 10px calc(10px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:18px;margin-right:auto}
+input,select{font:inherit;background:var(--card);color:var(--ink);border:1px solid #33475a;border-radius:8px;padding:7px 9px;min-width:0;-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#2b3b4c;color:#fff;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.3)}
+.stats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.stat{background:var(--card);border-radius:8px;padding:5px 10px}
+.stat b{font-size:17px;margin-left:5px}
+.roads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.road{background:var(--card);border-radius:10px;padding:6px;grid-column:span 2}
+.road.wide{grid-column:span 3}
+.road h2{font-size:12px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.scroll{overflow-x:auto;background:#fff;border-radius:4px}
+svg{display:block}
+.next{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.next div{background:var(--card);border-radius:8px;padding:5px 10px;display:flex;align-items:center;gap:8px}
+.marks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.marks button[aria-pressed=true]{background:var(--y);color:#000}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:6px 0}
+.pad button{font-size:20px;padding:18px 8px}
+.pad .B{background:var(--b)}.pad .P{background:var(--p)}.pad .T{background:var(--t)}
+footer{text-align:center;color:var(--mute);font-size:11px;margin-top:8px}
+@media(max-width:760px){.road,.road.wide{grid-column:span 6}.pad button{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Baccarat Scoreboard</h1>
+  <input id="name" placeholder="Table / note" aria-label="Table or note">
+  <select id="shoes" aria-label="Saved shoes"></select>
+  <button id="new">New shoe</button>
+  <button id="del">Delete</button>
+  <button id="full">Full screen</button>
+</header>
+<div class="stats" id="stats"></div>
+<div class="roads">
+  <section class="road wide"><h2>Bead Plate</h2><div class="scroll" id="bead"></div></section>
+  <section class="road wide"><h2>Big Road</h2><div class="scroll" id="big"></div></section>
+  <section class="road"><h2>Big Eye Boy</h2><div class="scroll" id="eye"></div></section>
+  <section class="road"><h2>Small Road</h2><div class="scroll" id="small"></div></section>
+  <section class="road"><h2>Cockroach Pig</h2><div class="scroll" id="roach"></div></section>
+</div>
+<div class="next" id="next"></div>
+<div class="marks">
+  <button data-m="bp" aria-pressed="false">Banker pair</button>
+  <button data-m="pp" aria-pressed="false">Player pair</button>
+  <button data-m="nat" aria-pressed="false">Natural 8/9</button>
+  <button data-m="s6" aria-pressed="false">Super 6 (Banker wins with 6)</button>
+</div>
+<div class="pad">
+  <button class="B" data-w="B">BANKER</button>
+  <button class="P" data-w="P">PLAYER</button>
+  <button class="T" data-w="T">TIE</button>
+  <button id="undo">Undo</button>
+</div>
+<footer>by Ekin Ozgur · built with Claude Code</footer>
+
+<script>
+"use strict";
+/* ---------- road logic ---------- */
+const ROWS = 6;
+// Logical columns: a new column each time the winner changes. Ties sit on the previous entry.
+function columns(hands) {
+  const cols = []; let early = 0;
+  for (const h of hands) {
+    const last = cols.length ? cols[cols.length - 1] : null;
+    if (h.w === "T") { if (last) last[last.length - 1].ties++; else early++; continue; }
+    const cell = { k: h.w, ties: early, bp: h.bp, pp: h.pp }; early = 0;
+    if (last && last[0].k === h.w) last.push(cell); else cols.push([cell]);
+  }
+  return { cols, early };
+}
+// Place columns on a 6-row grid; a long run turns right ("dragon tail").
+function layout(cols) {
+  const used = new Set(), out = [];
+  cols.forEach((col, i) => {
+    let x = i, y = 0, turned = false;
+    while (used.has(x + ",0")) x++;
+    if (out.length) x = Math.max(x, out.start + 1);
+    out.start = x;
+    col.forEach((cell, n) => {
+      if (n) {
+        if (!turned && y + 1 < ROWS && !used.has(x + "," + (y + 1))) y++;
+        else { turned = true; x++; }
+      }
+      used.add(x + "," + y); out.push({ x, y, cell });
+    });
+  });
+  return out;
+}
+// Big Eye Boy (k=1), Small Road (k=2), Cockroach Pig (k=3). Returns "R"/"U" (red/blue) in order.
+function derived(hands, k) {
+  const lens = [], res = [];
+  let prev = null;
+  for (const h of hands) {
+    if (h.w === "T") continue;
+    if (h.w === prev) lens[lens.length - 1]++; else lens.push(1);
+    prev = h.w;
+    const c = lens.length - 1, r = lens[c] - 1;
+    if (c < k || (c === k && r === 0)) continue;
+    let red;
+    if (r === 0) red = lens[c - 1] === lens[c - 1 - k];
+    else red = (lens[c - k] > r) === (lens[c - k] > r - 1);
+    res.push(red ? "R" : "U");
+  }
+  return res;
+}
+
+/* ---------- drawing ---------- */
+const COL = { B: "#d8232a", P: "#1546d6", T: "#128a3a", R: "#d8232a", U: "#1546d6" };
+function grid(el, items, size, minCols) {
+  const max = items.reduce((m, i) => Math.max(m, i.x), -1);
+  const fit = Math.ceil((el.clientWidth || 300) / size);
+  const n = Math.max(minCols, fit, max + 2), w = n * size, h = ROWS * size;
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="system-ui" font-weight="700" text-anchor="middle">`;
+  for (let x = 0; x <= n; x++) s += `<path d="M${x * size} 0V${h}" stroke="#d5dbe2"/>`;
+  for (let y = 0; y <= ROWS; y++) s += `<path d="M0 ${y * size}H${w}" stroke="#d5dbe2"/>`;
+  for (const i of items) s += `<g transform="translate(${i.x * size} ${i.y * size})">${i.svg}</g>`;
+  el.innerHTML = s + "</svg>";
+  el.scrollLeft = (max + 2) * size - el.clientWidth;
+}
+const pairDots = (h, s) =>
+  (h.bp ? `<circle cx="${s * .18}" cy="${s * .18}" r="${s * .13}" fill="${COL.B}" stroke="#fff"/>` : "") +
+  (h.pp ? `<circle cx="${s * .82}" cy="${s * .82}" r="${s * .13}" fill="${COL.P}" stroke="#fff"/>` : "");
+function beadSvg(h, s) {
+  return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .43}" fill="${COL[h.w]}"/>` +
+    `<text x="${s / 2}" y="${s * .68}" font-size="${s * .5}" fill="#fff">${h.s6 ? "6" : h.w}</text>` +
+    (h.nat ? `<circle cx="${s * .84}" cy="${s * .16}" r="${s * .12}" fill="#e8b400"/>` : "") + pairDots(h, s);
+}
+function bigSvg(c, s) {
+  return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .37}" fill="none" stroke="${COL[c.k]}" stroke-width="${s * .11}"/>` +
+    (c.ties ? `<path d="M${s * .15} ${s * .85}L${s * .85} ${s * .15}" stroke="${COL.T}" stroke-width="${s * .1}"/>` : "") +
+    (c.ties > 1 ? `<text x="${s / 2}" y="${s * .69}" font-size="${s * .52}" fill="${COL.T}">${c.ties}</text>` : "") + pairDots(c, s);
+}
+function mark(road, col, s) {
+  const c = COL[col];
+  if (road === "eye") return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .34}" fill="none" stroke="${c}" stroke-width="${s * .14}"/>`;
+  if (road === "small") return `<circle cx="${s / 2}" cy="${s / 2}" r="${s * .41}" fill="${c}"/>`;
+  return `<path d="M${s * .18} ${s * .82}L${s * .82} ${s * .18}" stroke="${c}" stroke-width="${s * .18}" stroke-linecap="round"/>`;
+}
+const ROADS = [["eye", 1, "Big Eye"], ["small", 2, "Small"], ["roach", 3, "Cockroach"]];
+
+/* ---------- state ---------- */
+const KEY = "baccarat-scoreboard-v1";
+const newShoe = () => ({ name: "", date: new Date().toLocaleDateString(), hands: [] });
+let data;
+try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!data || !data.shoes || !data.shoes.length) data = { shoes: [newShoe()], cur: 0 };
+const shoe = () => data.shoes[data.cur];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const marks = {};
+
+function render() {
+  const hands = shoe().hands, n = hands.length;
+  const count = f => hands.filter(f).length;
+  const pct = v => n ? Math.round(v * 100 / n) + "%" : "0%";
+  const B = count(h => h.w === "B"), P = count(h => h.w === "P"), T = count(h => h.w === "T");
+  $("stats").innerHTML = [["Hand", n], ["Banker", `${B} · ${pct(B)}`, COL.B], ["Player", `${P} · ${pct(P)}`, "#5b8bff"],
+    ["Tie", `${T} · ${pct(T)}`, "#35c468"], ["B pair", count(h => h.bp)], ["P pair", count(h => h.pp)],
+    ["Natural", count(h => h.nat)], ["Super 6", count(h => h.s6)]]
+    .map(([l, v, c]) => `<div class="stat" ${c ? `style="border-bottom:3px solid ${c}"` : ""}>${l}<b>${v}</b></div>`).join("");
+
+  grid($("bead"), hands.map((h, i) => ({ x: Math.floor(i / ROWS), y: i % ROWS, svg: beadSvg(h, 30) })), 30, 12);
+
+  const { cols, early } = columns(hands);
+  const big = layout(cols).map(i => ({ x: i.x, y: i.y, svg: bigSvg(i.cell, 30) }));
+  if (!cols.length && early) big.push({ x: 0, y: 0, svg: bigSvg({ k: "T", ties: early }, 30) });
+  grid($("big"), big, 30, 16);
+
+  for (const [id, k] of ROADS) {
+    const runs = [];
+    for (const c of derived(hands, k)) {
+      const last = runs[runs.length - 1];
+      if (last && last[0] === c) last.push(c); else runs.push([c]);
+    }
+    grid($(id), layout(runs).map(i => ({ x: i.x, y: i.y, svg: mark(id, i.cell, 18) })), 18, 18);
+  }
+
+  // "?" panel: what each derived road would add if Banker or Player wins next.
+  $("next").innerHTML = [["B", "If Banker"], ["P", "If Player"]].map(([w, label]) => {
+    const marksHtml = ROADS.map(([id, k]) => {
+      const before = derived(hands, k).length, after = derived([...hands, { w }], k);
+      return `<svg width="20" height="20" style="background:#fff;border-radius:4px">${after.length > before ? mark(id, after[after.length - 1], 20) : ""}</svg>`;
+    }).join("");
+    return `<div style="border-left:4px solid ${COL[w]}">${label}${marksHtml}</div>`;
+  }).join("");
+
+  $("name").value = shoe().name;
+  fillShoes();
+}
+function fillShoes() {
+  const sel = $("shoes");
+  sel.replaceChildren(...data.shoes.map((s, i) => new Option(`${i + 1}. ${s.name || s.date} (${s.hands.length})`, i)));
+  sel.value = data.cur;
+}
+
+/* ---------- input ---------- */
+function setMark(m, on) {
+  marks[m] = on;
+  document.querySelector(`[data-m="${m}"]`).setAttribute("aria-pressed", on);
+}
+const clearMarks = () => ["bp", "pp", "nat", "s6"].forEach(m => setMark(m, false));
+function add(w) {
+  const h = { w };
+  if (marks.bp) h.bp = 1;
+  if (marks.pp) h.pp = 1;
+  if (marks.nat) h.nat = 1;
+  if (marks.s6 && w === "B") h.s6 = 1;
+  shoe().hands.push(h);
+  clearMarks(); save(); render();
+}
+function undo() { shoe().hands.pop(); save(); render(); }
+
+document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => add(b.dataset.w));
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setMark(b.dataset.m, !marks[b.dataset.m]));
+$("undo").onclick = undo;
+$("new").onclick = () => {
+  if (shoe().hands.length) { data.shoes.push(newShoe()); data.cur = data.shoes.length - 1; }
+  clearMarks(); save(); render();
+};
+$("del").onclick = () => {
+  if (!confirm("Delete this shoe? This cannot be undone.")) return;
+  data.shoes.splice(data.cur, 1);
+  if (!data.shoes.length) data.shoes.push(newShoe());
+  data.cur = data.shoes.length - 1;
+  save(); render();
+};
+$("shoes").onchange = e => { data.cur = +e.target.value; clearMarks(); save(); render(); };
+$("name").oninput = e => { shoe().name = e.target.value; save(); fillShoes(); };
+$("full").onclick = () => {
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen();
+};
+if (!document.documentElement.requestFullscreen) $("full").hidden = true;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.ctrlKey || e.metaKey || e.repeat) return;
+  const k = e.key.toUpperCase();
+  if (k === "B" || k === "P" || k === "T") add(k);
+  else if (e.key === "Backspace" || k === "U") undo();
+});
+addEventListener("resize", render);
+
+// Home-screen icon (iPhone needs a PNG)
+(() => {
+  const c = document.createElement("canvas"); c.width = c.height = 180;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 180, 180);
+  g.font = "bold 46px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  [["B", COL.B, 48, 48], ["P", COL.P, 132, 48], ["T", COL.T, 48, 132], ["?", "#e8b400", 132, 132]].forEach(([t, col, x, y]) => {
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, 38, 0, 7); g.fill(); g.fillStyle = "#fff"; g.fillText(t, x, y + 2);
+  });
+  const l = document.createElement("link"); l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png"); document.head.appendChild(l);
+})();
+render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
