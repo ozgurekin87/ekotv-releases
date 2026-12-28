@@ -97,6 +97,9 @@ dialog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;wi
 dialog input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006;transition:left .2s}
 dialog input[type=checkbox]:checked{background:#22a447}
 dialog input[type=checkbox]:checked::after{left:23px}
+.sw{display:flex;gap:10px}
+dialog .sw button{width:36px;height:36px;margin:0;padding:0;border-radius:50%;border:3px solid #1c1d2b}
+dialog .sw button[aria-pressed=true]{box-shadow:0 0 0 3px #fff}
 .seg{display:flex;background:#0f1019;border-radius:99px;padding:3px}
 dialog .seg button{margin:0;padding:6px 14px;border:0;border-radius:99px;background:none;color:#aab}
 dialog .seg button[aria-pressed=true]{background:#fff;color:#111}
@@ -248,7 +251,7 @@ const newShoe = () => ({ casino: "Princess Casino", city: "San Ignacio", name: "
 let data;
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!data || !data.shoes || !data.shoes.length) data = { shoes: [newShoe()], cur: 0 };
-const opt = data.opt = Object.assign({ beadRows: 6, lock: true, tieRing: true, percent: false, sideOn: false, swap: false, showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
+const opt = data.opt = Object.assign({ beadRows: 6, lock: true, tieRing: true, percent: false, sideOn: false, cb: "red", cp: "blue", showNext: true, showCounts: true, showKeys: true, showSmall: true, side: SIDE.map(s => s[0]) }, data.opt);
 for (const s of data.shoes) for (const h of s.hands) if (h.s6) { h.sb = ["L6"]; delete h.s6; } // first version
 const shoe = () => data.shoes[data.cur];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
@@ -309,10 +312,13 @@ function mark(road, col, s) {
 }
 const ROADS = [["eye", 1], ["small", 2], ["roach", 3]];
 
+const SIDECOL = { red: "#e01414", blue: "#0a12e0", yellow: "#e2a400" };
+if (opt.swap) { opt.cb = "blue"; opt.cp = "red"; } // older setting
+delete opt.swap;
 function applyLook() {
   document.documentElement.classList.toggle("lock", opt.lock);
-  COL.B = opt.swap ? "#0a12e0" : "#e01414";
-  COL.P = opt.swap ? "#e01414" : "#0a12e0";
+  COL.B = SIDECOL[opt.cb];
+  COL.P = SIDECOL[opt.cp];
   for (const w of ["B", "P"]) {
     document.querySelector(`[data-w="${w}"]`).style.setProperty("--c", COL[w]);
     document.querySelector(`[data-t="${w === "B" ? "bp" : "pp"}"]`).style.setProperty("--c", COL[w]);
@@ -386,7 +392,7 @@ function renderPick() {
   });
   const marked = pick.n != null || pick.bp || pick.pp || pick.nat || pick.win;
   $("undo").textContent = editing ? "Undo" : "←";
-  $("undo").style.setProperty("--c", !editing && hands.length && !marked ? "#f0a500" : "#808080");
+  $("undo").style.setProperty("--c", !editing && hands.length && !marked ? "#f07000" : "#808080");
   const at = editing ? sel : hands.length;
   $$("[data-nav]").forEach(b => b.disabled = +b.dataset.nav === 0 || +b.dataset.nav === -1 ? at <= 0 : !editing || at >= hands.length - 1);
   $$("[data-k]").forEach(b => {
@@ -550,9 +556,10 @@ $("settings").onclick = () => {
   const top = dlg.open ? dlg.scrollTop : 0;
   const box = (k, label) => `<label class="row"><span>${label}</span><input type="checkbox" data-o="${k}" ${opt[k] ? "checked" : ""}></label>`;
   const seg = (name, items) => `<span class="seg">${items.map(([v, label, on]) => `<button data-${name}="${v}" aria-pressed="${on}">${label}</button>`).join("")}</span>`;
-  const dot = w => `<b style="color:${COL[w]}">●</b> ${w === "B" ? "Banker" : "Player"}`;
+  const pickCol = (key, label) => `<div class="row"><span>${label} colour</span><span class="sw">${Object.entries(SIDECOL).map(([name, c]) =>
+    `<button data-col="${key}:${name}" aria-label="${label} ${name}" aria-pressed="${opt[key] === name}" style="background:${c}"></button>`).join("")}</span></div>`;
   open("Settings", `<div class="sec">Board</div>
-    <div class="row"><span>Colours<br><small>${dot("B")} &nbsp; ${dot("P")}</small></span><button id="swap">⇄ Swap</button></div>
+    ${pickCol("cb", "Banker")}${pickCol("cp", "Player")}
     <div class="row"><span>Bead road rows</span>${seg("rows", [3, 4, 5, 6].map(n => [n, n, n === opt.beadRows]))}</div>
     ${box("tieRing", "Ties as rings")}
     <div class="sec">Show</div>
@@ -570,7 +577,11 @@ $("settings").onclick = () => {
     delete pick.sb; save(); render();
   });
   dlg.querySelectorAll("[data-rows]").forEach(b => b.onclick = () => { opt.beadRows = +b.dataset.rows; save(); render(); $("settings").click(); });
-  $("swap").onclick = () => { opt.swap = !opt.swap; save(); render(); $("settings").click(); };
+  dlg.querySelectorAll("[data-col]").forEach(b => b.onclick = () => {
+    const [key, name] = b.dataset.col.split(":"), other = key === "cb" ? "cp" : "cb";
+    if (opt[other] === name) opt[other] = opt[key]; // never the same colour on both sides
+    opt[key] = name; save(); render(); $("settings").click();
+  });
   if ($("full")) $("full").onclick = () => {
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     dlg.close();
